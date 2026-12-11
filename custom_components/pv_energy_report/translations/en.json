@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PV Plant & Amortization",
+        "description": "Configure commissioning date, net investment, and initial tariffs.",
+        "data": {
+          "name": "Integration name",
+          "commissioning_date": "PV commissioning date",
+          "net_investment_eur": "Net investment cost (PV + battery in EUR)",
+          "annual_operating_cost_eur": "Annual operating cost (optional in EUR)",
+          "initial_import_tariff_eur": "Initial import tariff (EUR/kWh)",
+          "initial_feedin_tariff_eur": "Initial feed-in tariff (EUR/kWh)"
+        }
+      },
+      "fems": {
+        "title": "Fenecon FEMS Sensors",
+        "description": "Map the central Home Assistant energy/power entities from Fenecon FEMS.",
+        "data": {
+          "entity_pv_production": "PV production (kWh or W)",
+          "entity_grid_import": "Grid import (kWh or W)",
+          "entity_grid_export": "Grid export (kWh or W)",
+          "entity_battery_charge": "Battery charge (optional)",
+          "entity_battery_discharge": "Battery discharge (optional)",
+          "entity_house_consumption": "Direct house consumption (optional, fallback to energy balance)"
+        }
+      },
+      "consumers": {
+        "title": "Consumer Categories",
+        "description": "Select existing HA sensors for Heat Pump and EV (go-e). Bosch app entries and go-e CSVs can be imported in the Report panel.",
+        "data": {
+          "entities_heat_pump": "Heat pump sensors (optional)",
+          "entities_ev": "EV / Wallbox sensors (optional)",
+          "add_other_consumer": "Add a named sub-consumer under 'Other Consumers' (e.g., Pool, AC)"
+        }
+      },
+      "other_consumer": {
+        "title": "Add Sub-Consumer",
+        "description": "Configure a measured sub-consumer (e.g. Pool via Govee, AC via Midea).",
+        "data": {
+          "consumer_name": "Name (e.g. Pool, AC)",
+          "consumer_entities": "Associated HA sensors",
+          "add_another": "Add another sub-consumer"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PV Plant & Amortization",
+        "data": {
+          "name": "Integration name",
+          "commissioning_date": "Commissioning date",
+          "net_investment_eur": "Net investment cost (EUR)",
+          "annual_operating_cost_eur": "Annual operating cost (EUR)",
+          "initial_import_tariff_eur": "Default import tariff (EUR/kWh)",
+          "initial_feedin_tariff_eur": "Default feed-in tariff (EUR/kWh)"
+        }
+      },
+      "fems": {
+        "title": "Fenecon FEMS Sensors",
+        "data": {
+          "entity_pv_production": "PV production",
+          "entity_grid_import": "Grid import",
+          "entity_grid_export": "Grid export",
+          "entity_battery_charge": "Battery charge (optional)",
+          "entity_battery_discharge": "Battery discharge (optional)",
+          "entity_house_consumption": "Direct house consumption (optional)"
+        }
+      },
+      "consumers": {
+        "title": "Update Consumer Categories",
+        "data": {
+          "entities_heat_pump": "Heat pump sensors",
+          "entities_ev": "EV sensors",
+          "reset_other_consumers": "Clear existing 'Other Consumers' list first",
+          "add_other_consumer": "Add new sub-consumer under 'Other Consumers'"
+        }
+      },
+      "other_consumer": {
+        "title": "Add Sub-Consumer",
+        "data": {
+          "consumer_name": "Name",
+          "consumer_entities": "Associated HA sensors",
+          "add_another": "Add another sub-consumer"
+        }
+      }
+    }
+  }
+}

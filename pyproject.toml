@@ -1,0 +1,11 @@
+[project]
+name = "pv-energy-report"
+version = "0.1.0"
+description = "Home Assistant custom integration for PV self-consumption reporting and amortization tracking"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]

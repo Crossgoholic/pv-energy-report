@@ -1,0 +1,7 @@
+.venv/
+.ha_test_instance/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+.DS_Store

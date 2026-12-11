@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PV-Anlage & Wirtschaftlichkeit",
+        "description": "Grunddaten für die Amortisationsberechnung und Starttarife festlegen.",
+        "data": {
+          "name": "Name der Integration",
+          "commissioning_date": "Inbetriebnahmedatum der PV-Anlage",
+          "net_investment_eur": "Netto-Investitionskosten (PV + Speicher in EUR)",
+          "annual_operating_cost_eur": "Jährliche Betriebskosten (optional in EUR)",
+          "initial_import_tariff_eur": "Anfänglicher Strombezugspreis (EUR/kWh)",
+          "initial_feedin_tariff_eur": "Anfängliche Einspeisevergütung (EUR/kWh)"
+        }
+      },
+      "fems": {
+        "title": "Fenecon FEMS Sensoren",
+        "description": "Ordne die zentralen Home-Assistant-Sensoren aus Fenecon FEMS zu.",
+        "data": {
+          "entity_pv_production": "PV-Erzeugung (kWh oder W)",
+          "entity_grid_import": "Netzbezug (kWh oder W)",
+          "entity_grid_export": "Netzeinspeisung (kWh oder W)",
+          "entity_battery_charge": "Speicher-Ladung (optional)",
+          "entity_battery_discharge": "Speicher-Entladung (optional)",
+          "entity_house_consumption": "Haus-Gesamtverbrauch direkt (optional, sonst Bilanzformel)"
+        }
+      },
+      "consumers": {
+        "title": "Verbrauchskategorien",
+        "description": "Wähle vorhandene HA-Sensoren für Wärmepumpe und Elektroauto (go-e). Bosch-App-Werte und go-e-CSVs können später im Report-Panel importiert werden.",
+        "data": {
+          "entities_heat_pump": "Wärmepumpe Sensoren (optional)",
+          "entities_ev": "Elektroauto / Wallbox Sensoren (optional)",
+          "add_other_consumer": "Weiteren Einzelverbraucher unter 'Andere Verbraucher' anlegen (z. B. Pool, Klimaanlage)"
+        }
+      },
+      "other_consumer": {
+        "title": "Einzelverbraucher hinzufügen",
+        "description": "Lege einen gemessenen Verbraucher (z. B. Pool über Govee, Klimaanlage über Midea) an.",
+        "data": {
+          "consumer_name": "Bezeichnung (z. B. Pool, Klimaanlage)",
+          "consumer_entities": "Zugehörige HA-Sensoren",
+          "add_another": "Noch einen weiteren Verbraucher anlegen"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PV-Anlage & Wirtschaftlichkeit",
+        "data": {
+          "name": "Name der Integration",
+          "commissioning_date": "Inbetriebnahmedatum",
+          "net_investment_eur": "Netto-Investitionskosten (EUR)",
+          "annual_operating_cost_eur": "Jährliche Betriebskosten (EUR)",
+          "initial_import_tariff_eur": "Standard Bezugspreis (EUR/kWh)",
+          "initial_feedin_tariff_eur": "Standard Einspeisevergütung (EUR/kWh)"
+        }
+      },
+      "fems": {
+        "title": "Fenecon FEMS Sensoren",
+        "data": {
+          "entity_pv_production": "PV-Erzeugung",
+          "entity_grid_import": "Netzbezug",
+          "entity_grid_export": "Netzeinspeisung",
+          "entity_battery_charge": "Speicher-Ladung (optional)",
+          "entity_battery_discharge": "Speicher-Entladung (optional)",
+          "entity_house_consumption": "Haus-Gesamtverbrauch direkt (optional)"
+        }
+      },
+      "consumers": {
+        "title": "Verbrauchskategorien anpassen",
+        "data": {
+          "entities_heat_pump": "Wärmepumpe Sensoren",
+          "entities_ev": "Elektroauto Sensoren",
+          "reset_other_consumers": "Bestehende Liste 'Andere Verbraucher' vorher leeren",
+          "add_other_consumer": "Neuen Verbraucher unter 'Andere Verbraucher' hinzufügen"
+        }
+      },
+      "other_consumer": {
+        "title": "Einzelverbraucher hinzufügen",
+        "data": {
+          "consumer_name": "Bezeichnung",
+          "consumer_entities": "Zugehörige HA-Sensoren",
+          "add_another": "Weiteren Verbraucher hinzufügen"
+        }
+      }
+    }
+  }
+}

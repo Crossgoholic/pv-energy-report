@@ -1,0 +1,15 @@
+Anforderung:
+Eine Report Seite in HomeAssistant über den Stromverbrauch, welcher auch für die Amortisationsberechnung der PV Anlage dienen soll. 
+
+Portale:
+Bosch Home Com
+go-e Charging Session Export Portal
+Fenecon FEMS 
+govee Home
+Home Assistant
+Midea Smart Home
+
+Kennziffern:
+Stromverbrauch total in kWh: Gesamtverbrauch, Wärmepumpe, Elektroauto, andere Verbraucher (evtl. Pool, Klimaanlage)
+Stromverbrauch PV in kWh: Gesamtverbrauch, Wärmepumpe, Elektroauto, andere Verbraucher (evtl Pool, Klimaanlage) 
+
