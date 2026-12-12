@@ -209,6 +209,29 @@ def test_tariff_periods_and_amortization_forecast() -> None:
     assert amort.estimated_amortization_date is not None
 
 
+def test_amortization_tiny_yield_does_not_overflow_date() -> None:
+    """Tiny initial yield must return None instead of raising OverflowError on date.max."""
+    intervals = [
+        IntervalRecord(
+            slot_start=datetime(2026, 12, 12, 10, 0),
+            direct_house_consumption_kwh=0.001,
+            grid_import_kwh=0.0,
+        )
+    ]
+    tariffs = [TariffPeriod(date(2026, 12, 12), import_price_eur=0.30, feedin_price_eur=0.08)]
+    amort = compute_amortization(
+        all_intervals=intervals,
+        tariffs=tariffs,
+        starting_balances=[],
+        commissioning_date=date(2026, 12, 12),
+        net_investment_eur=25000.0,
+        annual_operating_cost_eur=0.0,
+        as_of_date=date(2026, 12, 12),
+    )
+    assert amort.is_amortized is False
+    assert amort.estimated_amortization_date is None
+
+
 def test_sub_consumers_and_csv_export() -> None:
     """Verify 'Andere Verbraucher' children roll up and CSV export includes children & amortization."""
     intervals = [

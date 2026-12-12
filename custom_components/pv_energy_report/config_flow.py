@@ -9,6 +9,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
 from .const import (
@@ -53,10 +54,10 @@ def _base_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     d = defaults or {}
     return vol.Schema(
         {
-            vol.Required("name", default=d.get("name", NAME)): str,
+            vol.Required("name", default=d.get("name") or NAME): str,
             vol.Required(
                 CONF_COMMISSIONING_DATE,
-                default=d.get(CONF_COMMISSIONING_DATE, date.today().isoformat()),
+                default=str(d.get(CONF_COMMISSIONING_DATE) or date.today().isoformat()),
             ): selector.DateSelector(),
             vol.Required(
                 CONF_NET_INVESTMENT,
@@ -98,10 +99,11 @@ def _fems_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
         (CONF_ENTITY_HOUSE_CONSUMPTION, False),
     ):
         marker = vol.Required if required else vol.Optional
+        validator = _ENTITY_SINGLE if required else vol.Any(None, _ENTITY_SINGLE)
         if d.get(key):
-            fields[marker(key, default=d[key])] = _ENTITY_SINGLE
+            fields[marker(key, default=d[key])] = validator
         else:
-            fields[marker(key)] = _ENTITY_SINGLE
+            fields[marker(key)] = validator
     return vol.Schema(fields)
 
 
@@ -111,11 +113,11 @@ def _consumers_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
         {
             vol.Optional(
                 CONF_ENTITIES_HEAT_PUMP,
-                default=d.get(CONF_ENTITIES_HEAT_PUMP, []),
+                default=d.get(CONF_ENTITIES_HEAT_PUMP) or [],
             ): _ENTITY_MULTI,
             vol.Optional(
                 CONF_ENTITIES_EV,
-                default=d.get(CONF_ENTITIES_EV, []),
+                default=d.get(CONF_ENTITIES_EV) or [],
             ): _ENTITY_MULTI,
             vol.Optional("add_other_consumer", default=False): bool,
         }
@@ -133,7 +135,7 @@ class PvEnergyReportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Step 1: Basic plant & amortization configuration."""
         if user_input is not None:
             self._data.update(user_input)
@@ -142,20 +144,22 @@ class PvEnergyReportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_fems(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Step 2: Fenecon FEMS entities."""
         if user_input is not None:
-            self._data.update(user_input)
+            cleaned = {k: v for k, v in user_input.items() if v is not None}
+            self._data.update(cleaned)
             return await self.async_step_consumers()
         return self.async_show_form(step_id="fems", data_schema=_fems_schema())
 
     async def async_step_consumers(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Step 3: Heat pump & EV entities plus option to add named 'Andere Verbraucher'."""
         if user_input is not None:
-            add_other = bool(user_input.pop("add_other_consumer", False))
-            self._data.update(user_input)
+            payload = dict(user_input)
+            add_other = bool(payload.pop("add_other_consumer", False))
+            self._data.update(payload)
             if add_other:
                 return await self.async_step_other_consumer()
             self._data[CONF_OTHER_CONSUMERS] = self._other_consumers
@@ -167,7 +171,7 @@ class PvEnergyReportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_other_consumer(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Step 4 (repeatable): Add a named sub-consumer (e.g. Pool, Klimaanlage)."""
         if user_input is not None:
             existing_ids = {item["consumer_id"] for item in self._other_consumers}
@@ -202,23 +206,30 @@ class PvEnergyReportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_entry: config_entries.ConfigEntry,
     ) -> PvEnergyReportOptionsFlow:
         """Return the options flow handler."""
-        return PvEnergyReportOptionsFlow()
+        if hasattr(config_entries.OptionsFlow, "config_entry"):
+            return PvEnergyReportOptionsFlow()
+        return PvEnergyReportOptionsFlow(config_entry)
 
 
 class PvEnergyReportOptionsFlow(config_entries.OptionsFlow):
     """Handle options flow to adjust plant economics and entity mappings."""
 
-    def __init__(self) -> None:
+    def __init__(self, config_entry: config_entries.ConfigEntry | None = None) -> None:
+        self._legacy_entry = config_entry
         self._options: dict[str, Any] = {}
         self._other_consumers: list[dict[str, Any]] = []
 
+    def _entry(self) -> config_entries.ConfigEntry:
+        return self._legacy_entry if self._legacy_entry is not None else self.config_entry
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Options Step 1: Plant economics & commissioning date."""
         if not self._options:
-            self._options = {**self.config_entry.data, **self.config_entry.options}
-            self._other_consumers = list(self._options.get(CONF_OTHER_CONSUMERS, []))
+            entry = self._entry()
+            self._options = {**entry.data, **entry.options}
+            self._other_consumers = list(self._options.get(CONF_OTHER_CONSUMERS) or [])
         if user_input is not None:
             self._options.update(user_input)
             return await self.async_step_fems()
@@ -226,21 +237,30 @@ class PvEnergyReportOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_fems(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Options Step 2: Update FEMS source entities."""
         if user_input is not None:
-            self._options.update(user_input)
+            for key in (
+                CONF_ENTITY_BATTERY_CHARGE,
+                CONF_ENTITY_BATTERY_DISCHARGE,
+                CONF_ENTITY_HOUSE_CONSUMPTION,
+            ):
+                if user_input.get(key) is None:
+                    self._options.pop(key, None)
+            cleaned = {k: v for k, v in user_input.items() if v is not None}
+            self._options.update(cleaned)
             return await self.async_step_consumers()
         return self.async_show_form(step_id="fems", data_schema=_fems_schema(self._options))
 
     async def async_step_consumers(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Options Step 3: Update Heat pump / EV and optionally add/reset sub-consumers."""
         if user_input is not None:
-            add_other = bool(user_input.pop("add_other_consumer", False))
-            reset_other = bool(user_input.pop("reset_other_consumers", False))
-            self._options.update(user_input)
+            payload = dict(user_input)
+            add_other = bool(payload.pop("add_other_consumer", False))
+            reset_other = bool(payload.pop("reset_other_consumers", False))
+            self._options.update(payload)
             if reset_other:
                 self._other_consumers = []
             if add_other:
@@ -252,11 +272,11 @@ class PvEnergyReportOptionsFlow(config_entries.OptionsFlow):
             {
                 vol.Optional(
                     CONF_ENTITIES_HEAT_PUMP,
-                    default=self._options.get(CONF_ENTITIES_HEAT_PUMP, []),
+                    default=self._options.get(CONF_ENTITIES_HEAT_PUMP) or [],
                 ): _ENTITY_MULTI,
                 vol.Optional(
                     CONF_ENTITIES_EV,
-                    default=self._options.get(CONF_ENTITIES_EV, []),
+                    default=self._options.get(CONF_ENTITIES_EV) or [],
                 ): _ENTITY_MULTI,
                 vol.Optional("reset_other_consumers", default=False): bool,
                 vol.Optional("add_other_consumer", default=False): bool,
@@ -266,7 +286,7 @@ class PvEnergyReportOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_other_consumer(
         self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    ) -> FlowResult:
         """Options Step 4: Add a named sub-consumer."""
         if user_input is not None:
             existing_ids = {item["consumer_id"] for item in self._other_consumers}

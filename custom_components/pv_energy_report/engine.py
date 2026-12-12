@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import csv
 import io
+import math
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
@@ -359,9 +360,13 @@ def compute_amortization(
     estimated_date: date | None
     if is_amortized:
         estimated_date = as_of_date
-    elif avg_monthly_net > 0:
-        days_left = round((remaining / avg_monthly_net) * 30.4375)
-        estimated_date = as_of_date + timedelta(days=days_left)
+    elif avg_monthly_net > 0 and math.isfinite(avg_monthly_net):
+        days_left_float = (remaining / avg_monthly_net) * 30.4375
+        max_days = min((date.max - as_of_date).days, 36525)
+        if 0 <= days_left_float <= max_days:
+            estimated_date = as_of_date + timedelta(days=round(days_left_float))
+        else:
+            estimated_date = None
     else:
         estimated_date = None
 

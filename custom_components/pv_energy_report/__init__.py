@@ -6,10 +6,14 @@ from datetime import date
 from pathlib import Path
 
 from homeassistant.components import panel_custom
-from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+
+try:
+    from homeassistant.components.http import StaticPathConfig
+except ImportError:  # Home Assistant < 2024.7
+    StaticPathConfig = None  # type: ignore[assignment,misc]
 
 from .const import (
     CONF_COMMISSIONING_DATE,
@@ -37,18 +41,23 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
         return
 
     frontend_dir = Path(__file__).parent / "frontend"
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(PANEL_STATIC_DIR, str(frontend_dir), cache_headers=False)]
-    )
-    await panel_custom.async_register_panel(
-        hass,
-        frontend_url_path=PANEL_FRONTEND_URL,
-        webcomponent_name="pv-energy-report-panel",
-        sidebar_title=PANEL_TITLE,
-        sidebar_icon=PANEL_ICON,
-        module_url=PANEL_URL,
-        require_admin=False,
-    )
+    if StaticPathConfig is not None and hasattr(hass.http, "async_register_static_paths"):
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(PANEL_STATIC_DIR, str(frontend_dir), cache_headers=False)]
+        )
+    else:
+        hass.http.register_static_path(PANEL_STATIC_DIR, str(frontend_dir), False)
+
+    if PANEL_FRONTEND_URL not in hass.data.get("frontend_panels", {}):
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=PANEL_FRONTEND_URL,
+            webcomponent_name="pv-energy-report-panel",
+            sidebar_title=PANEL_TITLE,
+            sidebar_icon=PANEL_ICON,
+            module_url=PANEL_URL,
+            require_admin=False,
+        )
     domain_data["panel_registered"] = True
 
 
@@ -61,7 +70,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     storage = await hass.async_add_executor_job(ReportStorage, db_path)
 
     cfg = merged_entry_config(entry)
-    comm_date = date.fromisoformat(str(cfg.get(CONF_COMMISSIONING_DATE, date.today().isoformat())))
+    comm_raw = cfg.get(CONF_COMMISSIONING_DATE) or date.today().isoformat()
+    comm_date = date.fromisoformat(str(comm_raw))
     default_tariff = TariffPeriod(
         valid_from=comm_date,
         import_price_eur=float(cfg.get(CONF_INITIAL_IMPORT_TARIFF, 0.32)),
